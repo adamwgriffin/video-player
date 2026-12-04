@@ -91,6 +91,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     cursorHider.hideNow()
   }
 
+  /// Shrinks the player window to fit its video, if it's larger.
+  func fitWindowToVideo() {
+    window?.fitToVideo()
+  }
+
   /// Shows the movie inspector, or hides it if it's already showing.
   func toggleInspector() {
     if let inspectorPanel, inspectorPanel.isVisible {

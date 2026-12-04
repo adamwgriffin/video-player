@@ -92,6 +92,15 @@ import SwiftUI
             )
           )
           .keyboardShortcut("e")
+
+          // In the View menu, where QuickTime Player keeps its window sizing
+          // items, and Cmd-3 matches its Fit to Screen. Greyed out in full
+          // screen, where the window can't be resized.
+          Button("Fit Video Size") {
+            appDelegate.fitWindowToVideo()
+          }
+          .keyboardShortcut("3")
+          .disabled(player == nil || videoModel.isFullScreen)
         }
         // As in QuickTime Player, Cmd-I shows details about the video.
         CommandGroup(after: .windowArrangement) {
