@@ -6,6 +6,10 @@ import SwiftUI
   private var videoModel: VideoModel { appDelegate.videoModel }
   private var player: Player? { videoModel.player }
 
+  /// The largest size Finder shows a file's icon at, in pixels: 512 points on
+  /// a Retina display.
+  private static let finderThumbnailSize = CGSize(width: 1024, height: 1024)
+
   /// Whether the arrow keys skip 5 seconds rather than step one frame: while
   /// playing, or while paused with Option held down.
   private var arrowKeysSkip: Bool {
@@ -51,6 +55,16 @@ import SwiftUI
             Task { await player?.copyCurrentFrame() }
           }
           .keyboardShortcut("c")
+          .disabled(player == nil)
+
+          // Small enough to paste in as a file's icon in Finder's Get Info
+          // window without losing any detail Finder can show.
+          Button("Copy as Thumbnail") {
+            Task {
+              await player?.copyCurrentFrame(
+                maximumSize: Self.finderThumbnailSize)
+            }
+          }
           .disabled(player == nil)
         }
         // Shows or hides the crop tool. The video is only cropped while it's
