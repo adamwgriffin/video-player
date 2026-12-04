@@ -36,7 +36,7 @@ final class VideoWindow: NSWindow {
   @discardableResult
   override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
     let changed = super.makeFirstResponder(responder)
-    videoModel.applyPendingCropSize()
+    videoModel.cropTool.applyPendingSize()
     return changed
   }
 

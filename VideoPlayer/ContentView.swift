@@ -6,7 +6,7 @@ struct ContentView: View {
   @State private var seekPreview: SeekPreview?
 
   var body: some View {
-    @Bindable var videoModel = videoModel
+    @Bindable var cropTool = videoModel.cropTool
 
     if let player = videoModel.player {
       VStack(spacing: 0) {
@@ -18,7 +18,7 @@ struct ContentView: View {
             Color.clear
               .contentShape(Rectangle())
               .onTapGesture {
-                if !videoModel.isCropping {
+                if !cropTool.isActive {
                   player.togglePlayback()
                 }
               }
@@ -26,11 +26,11 @@ struct ContentView: View {
           // The crop tool needs the picture's size to line up with it, which
           // is known once the video's details have loaded.
           .overlay {
-            if videoModel.isCropping, let videoSize = player.info?.pixelSize {
+            if cropTool.isActive, let videoSize = player.info?.pixelSize {
               CropOverlay(
                 player: player,
                 videoSize: videoSize,
-                keepsShape: videoModel.cropAspectRatio != .custom
+                keepsShape: cropTool.aspectRatio != .custom
               )
             }
           }
@@ -44,13 +44,13 @@ struct ContentView: View {
             }
           }
         if !videoModel.isFullScreen {
-          if videoModel.isCropping {
+          if cropTool.isActive {
             CropToolbar(
-              aspectRatio: $videoModel.cropAspectRatio,
-              width: $videoModel.cropWidthField,
-              height: $videoModel.cropHeightField,
+              aspectRatio: $cropTool.aspectRatio,
+              width: $cropTool.widthField,
+              height: $cropTool.heightField,
               // Typed sizes otherwise wait until focus leaves the field.
-              onSubmit: { videoModel.applyPendingCropSize() }
+              onSubmit: { cropTool.applyPendingSize() }
             )
           }
           PlaybackControls(

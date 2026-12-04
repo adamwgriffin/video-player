@@ -74,8 +74,8 @@ import SwiftUI
           Toggle(
             "Crop Tool",
             isOn: Binding(
-              get: { videoModel.isCropping },
-              set: { videoModel.isCropping = $0 }
+              get: { videoModel.cropTool.isActive },
+              set: { videoModel.cropTool.isActive = $0 }
             )
           )
           .keyboardShortcut("k")
