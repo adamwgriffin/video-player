@@ -1,12 +1,16 @@
 import SwiftUI
 
 /// The window the video plays in, showing ContentView. It starts at the top
-/// left of the screen, three quarters of the screen's width.
+/// left of the screen, a fraction of the screen's width.
 final class VideoWindow: NSWindow {
   private let videoModel: VideoModel
+  private let sizer: VideoWindowSizer
 
-  init(videoModel: VideoModel) {
+  /// `initialWidthFraction` is how much of the screen's width the window
+  /// starts at, such as 0.9 for 90%.
+  init(videoModel: VideoModel, initialWidthFraction: CGFloat = 0.90) {
     self.videoModel = videoModel
+    sizer = VideoWindowSizer(initialWidthFraction: initialWidthFraction)
     super.init(
       contentRect: .zero,
       styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -20,15 +24,13 @@ final class VideoWindow: NSWindow {
     acceptsMouseMovedEvents = true
     contentViewController = NSHostingController(
       rootView: ContentView().environment(videoModel))
+    sizer.placeInitially(self)
+  }
 
-    // visibleFrame excludes the menu bar and Dock.
-    if let visibleFrame = NSScreen.main?.visibleFrame {
-      setContentSize(Self.initialSize(in: visibleFrame))
-      // Top left of the screen, just below the menu bar.
-      setFrameTopLeftPoint(NSPoint(x: visibleFrame.minX, y: visibleFrame.maxY))
-    } else {
-      setContentSize(NSSize(width: 800, height: 450))
-    }
+  /// Shrinks the window so the video fills it, keeping its top left corner
+  /// where it is. See VideoWindowSizer.fitToVideo(_:).
+  func fitToVideo() {
+    sizer.fitToVideo(self)
   }
 
   /// Focus moving anywhere, including to another field, ends a text edit, so
@@ -36,7 +38,7 @@ final class VideoWindow: NSWindow {
   @discardableResult
   override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
     let changed = super.makeFirstResponder(responder)
-    videoModel.applyPendingCropSize()
+    videoModel.cropTool.applyPendingSize()
     return changed
   }
 
@@ -67,13 +69,5 @@ final class VideoWindow: NSWindow {
       }
     }
     super.sendEvent(event)
-  }
-
-  /// Three quarters of the screen's width, at a 16:9 shape, but never taller
-  /// than the screen.
-  private static func initialSize(in visibleFrame: NSRect) -> NSSize {
-    let width = visibleFrame.width * 3 / 4
-    let height = min(width * 9 / 16, visibleFrame.height)
-    return NSSize(width: width, height: height)
   }
 }

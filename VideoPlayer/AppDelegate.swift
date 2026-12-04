@@ -7,9 +7,9 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private var window: VideoWindow?
   private var inspectorPanel: InspectorPanel?
-  private var mouseMovedMonitor: Any?
   private var modifierKeysMonitor: Any?
-  private var cursorHideTask: Task<Void, Never>?
+  /// Hides the pointer while the window is full screen.
+  private let cursorHider = CursorHider(delay: .seconds(2))
 
   /// The app's only model, created here because the app delegate needs it
   /// before SwiftUI builds the menus: Finder can ask to open a video as the
@@ -77,48 +77,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   func windowWillEnterFullScreen(_ notification: Notification) {
     videoModel.isFullScreen = true
-    startHidingCursorWhenIdle()
+    cursorHider.start()
   }
 
   func windowWillExitFullScreen(_ notification: Notification) {
     videoModel.isFullScreen = false
-    stopHidingCursorWhenIdle()
-  }
-
-  /// Hides the pointer after the mouse has been still for a couple of seconds.
-  /// The system shows it again as soon as the mouse moves.
-  private func startHidingCursorWhenIdle() {
-    mouseMovedMonitor = NSEvent.addLocalMonitorForEvents(
-      matching: .mouseMoved
-    ) { [weak self] event in
-      MainActor.assumeIsolated { self?.scheduleCursorHide() }
-      return event
-    }
+    cursorHider.stop()
   }
 
   /// Hide the pointer as soon as the full screen transition has finished,
   /// without waiting for the mouse to be still first.
   func windowDidEnterFullScreen(_ notification: Notification) {
-    NSCursor.setHiddenUntilMouseMoves(true)
+    cursorHider.hideNow()
   }
 
-  private func stopHidingCursorWhenIdle() {
-    if let mouseMovedMonitor {
-      NSEvent.removeMonitor(mouseMovedMonitor)
-    }
-    mouseMovedMonitor = nil
-    cursorHideTask?.cancel()
-    cursorHideTask = nil
-  }
-
-  /// Restarts the countdown to hiding the pointer.
-  private func scheduleCursorHide() {
-    cursorHideTask?.cancel()
-    cursorHideTask = Task {
-      try? await Task.sleep(for: .seconds(2))
-      guard !Task.isCancelled else { return }
-      NSCursor.setHiddenUntilMouseMoves(true)
-    }
+  /// Shrinks the player window to fit its video, if it's larger.
+  func fitWindowToVideo() {
+    window?.fitToVideo()
   }
 
   /// Shows the movie inspector, or hides it if it's already showing.

@@ -3,14 +3,21 @@ import SwiftUI
 /// A floating HUD panel, translucent and dark, that shows details about a
 /// video. It stays above the app's other windows.
 final class InspectorPanel: NSPanel {
-  init(videoModel: VideoModel) {
+  /// The space between the panel and the window it's placed beside, in
+  /// points.
+  let gap: CGFloat
+
+  init(
+    videoModel: VideoModel, title: String = "Inspector", gap: CGFloat = 8
+  ) {
+    self.gap = gap
     super.init(
       contentRect: .zero,
       styleMask: [.titled, .closable, .utilityWindow, .hudWindow],
       backing: .buffered,
       defer: false
     )
-    title = "Inspector"
+    self.title = title
     isFloatingPanel = true
     // A floating panel sits above every app's windows, so hide it whenever
     // another app is in front, and it only floats over this app's windows.
@@ -33,7 +40,6 @@ final class InspectorPanel: NSPanel {
       return
     }
 
-    let gap: CGFloat = 8
     var x = window.frame.maxX + gap
     // If there isn't room beside the window, as in full screen or when the
     // window is wide, keep the panel on screen by overlapping the video.

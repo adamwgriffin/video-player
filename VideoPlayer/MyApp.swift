@@ -6,8 +6,12 @@ import SwiftUI
   private var videoModel: VideoModel { appDelegate.videoModel }
   private var player: Player? { videoModel.player }
 
-  /// Whether the arrow keys skip 5 seconds rather than step one frame: while
-  /// playing, or while paused with Option held down.
+  /// The largest size Finder shows a file's icon at, in pixels: 512 points on
+  /// a Retina display.
+  private static let finderThumbnailSize = CGSize(width: 1024, height: 1024)
+
+  /// Whether the arrow keys skip ahead or back by several seconds rather than
+  /// step by frames: while playing, or while paused with Option held down.
   private var arrowKeysSkip: Bool {
     player?.isPlaying == true || videoModel.skipWhilePaused
   }
@@ -52,6 +56,18 @@ import SwiftUI
           }
           .keyboardShortcut("c")
           .disabled(player == nil)
+
+          // Small enough to paste in as a file's icon in Finder's Get Info
+          // window without losing any detail Finder can show. Option-Cmd-C,
+          // as a variation of Copy.
+          Button("Copy as Thumbnail") {
+            Task {
+              await player?.copyCurrentFrame(
+                maximumSize: Self.finderThumbnailSize)
+            }
+          }
+          .keyboardShortcut("c", modifiers: [.command, .option])
+          .disabled(player == nil)
         }
         // Shows or hides the crop tool. The video is only cropped while it's
         // showing, and Export uses that crop in the exported video.
@@ -60,8 +76,8 @@ import SwiftUI
           Toggle(
             "Crop Tool",
             isOn: Binding(
-              get: { videoModel.isCropping },
-              set: { videoModel.isCropping = $0 }
+              get: { videoModel.cropTool.isActive },
+              set: { videoModel.cropTool.isActive = $0 }
             )
           )
           .keyboardShortcut("k")
@@ -78,6 +94,15 @@ import SwiftUI
             )
           )
           .keyboardShortcut("e")
+
+          // In the View menu, where QuickTime Player keeps its window sizing
+          // items, and Cmd-3 matches its Fit to Screen. Greyed out in full
+          // screen, where the window can't be resized.
+          Button("Fit Video Size") {
+            appDelegate.fitWindowToVideo()
+          }
+          .keyboardShortcut("3")
+          .disabled(player == nil || videoModel.isFullScreen)
         }
         // As in QuickTime Player, Cmd-I shows details about the video.
         CommandGroup(after: .windowArrangement) {

@@ -6,6 +6,14 @@ import Observation
 /// and publishes its playback state, such as the current time, for display.
 @Observable
 final class Player {
+  /// How often currentTime and isPlaying are updated while the video plays,
+  /// in seconds.
+  let timeUpdateInterval: Double
+  /// How far skipOrStep(forward:) moves when it skips, in seconds.
+  let skipSeconds: Double
+  /// How far skipOrStep(forward:) moves when it steps, in frames.
+  let stepFrames: Int
+
   let queuePlayer = AVQueuePlayer()
   private let asset: AVAsset
   /// How previews of the video's frames are shown and how large they're made.
@@ -34,12 +42,23 @@ final class Player {
   @ObservationIgnored private var timeObserver: Any?
   @ObservationIgnored private var endObserver: Task<Void, Never>?
 
-  init(url: URL, looping: Bool) {
+  /// The default `timeUpdateInterval`, 30 times a second, keeps the controls
+  /// moving smoothly without updating them more than they need.
+  init(
+    url: URL,
+    looping: Bool,
+    timeUpdateInterval: Double = 1.0 / 30.0,
+    skipSeconds: Double = 5,
+    stepFrames: Int = 1
+  ) {
     let item = AVPlayerItem(url: url)
     asset = item.asset
     thumbnailer = FrameThumbnailer(
       asset: item.asset, maximumSize: thumbnailAttributes.maximumPixelSize)
     isLooping = looping
+    self.timeUpdateInterval = timeUpdateInterval
+    self.skipSeconds = skipSeconds
+    self.stepFrames = stepFrames
 
     // Stop on the last frame at the end, rather than removing the video from
     // the player. Looping, when it's on, is handled in itemDidReachEnd().
@@ -90,7 +109,9 @@ final class Player {
     // The observer is delivered on the main queue, so it's safe to update
     // the main-actor state directly.
     timeObserver = queuePlayer.addPeriodicTimeObserver(
-      forInterval: CMTime(seconds: 1.0 / 30.0, preferredTimescale: 600),
+      forInterval: CMTime(
+        seconds: timeUpdateInterval,
+        preferredTimescale: CMTime.standardTimescale),
       queue: .main
     ) { [weak self] time in
       MainActor.assumeIsolated {
@@ -229,8 +250,11 @@ final class Player {
       throw CocoaError(.fileWriteUnknown)
     }
     session.timeRange = CMTimeRange(
-      start: CMTime(seconds: startTime, preferredTimescale: 600),
-      end: CMTime(seconds: endTime ?? duration, preferredTimescale: 600)
+      start: CMTime(
+        seconds: startTime, preferredTimescale: CMTime.standardTimescale),
+      end: CMTime(
+        seconds: endTime ?? duration,
+        preferredTimescale: CMTime.standardTimescale)
     )
     if let cropRect, isCropped {
       session.videoComposition = try await CropCompositionBuilder(
@@ -250,7 +274,8 @@ final class Player {
   private func seekToStartTime() {
     updatePlaybackEnd(forPosition: startTime)
     queuePlayer.seek(
-      to: CMTime(seconds: startTime, preferredTimescale: 600),
+      to: CMTime(
+        seconds: startTime, preferredTimescale: CMTime.standardTimescale),
       toleranceBefore: .zero,
       toleranceAfter: .zero
     )
@@ -266,22 +291,21 @@ final class Player {
       // Playback treats this as the end of the video, so looping and stopping
       // at the end happen here.
       item.forwardPlaybackEndTime = CMTime(
-        seconds: endTime, preferredTimescale: 600)
+        seconds: endTime, preferredTimescale: CMTime.standardTimescale)
     } else {
       item.forwardPlaybackEndTime = .invalid
     }
   }
 
-  /// Copies the frame on screen to the clipboard as an image, at the video's
-  /// full resolution.
-  func copyCurrentFrame() async {
-    let generator = AVAssetImageGenerator(asset: asset)
-    generator.appliesPreferredTrackTransform = true
-    // Exactly the frame being shown, not the nearest keyframe.
-    generator.requestedTimeToleranceBefore = .zero
-    generator.requestedTimeToleranceAfter = .zero
-
+  /// Copies the frame on screen to the clipboard as an image. If a crop is
+  /// set, only the part inside it is copied, as it would be exported. The
+  /// image is at the video's full resolution, unless it's larger than
+  /// `maximumSize`, when it's scaled down to fit.
+  func copyCurrentFrame(maximumSize: CGSize = .zero) async {
     do {
+      let generator = try await FrameGeneratorBuilder(
+        asset: asset, cropRect: cropRect, maximumSize: maximumSize
+      ).build()
       let (cgImage, _) = try await generator.image(
         at: queuePlayer.currentTime()
       )
@@ -301,13 +325,13 @@ final class Player {
     seek(toFraction: (currentTime + seconds) / duration)
   }
 
-  /// Moves forward or back: 5 seconds while playing, or one frame while
-  /// paused. Holding Option while paused moves 5 seconds instead.
+  /// Moves forward or back: skipSeconds while playing, or stepFrames while
+  /// paused. Holding Option while paused skips instead.
   func skipOrStep(forward: Bool) {
     if queuePlayer.rate != 0 || NSEvent.modifierFlags.contains(.option) {
-      skip(bySeconds: forward ? 5 : -5)
+      skip(bySeconds: forward ? skipSeconds : -skipSeconds)
     } else {
-      queuePlayer.currentItem?.step(byCount: forward ? 1 : -1)
+      queuePlayer.currentItem?.step(byCount: forward ? stepFrames : -stepFrames)
     }
   }
 
@@ -334,7 +358,8 @@ final class Player {
     // set counts as reaching the end, and would loop back to the start.
     updatePlaybackEnd(forPosition: currentTime)
     queuePlayer.seek(
-      to: CMTime(seconds: currentTime, preferredTimescale: 600),
+      to: CMTime(
+        seconds: currentTime, preferredTimescale: CMTime.standardTimescale),
       toleranceBefore: .zero,
       toleranceAfter: .zero
     )
