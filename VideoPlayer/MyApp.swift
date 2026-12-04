@@ -10,8 +10,8 @@ import SwiftUI
   /// a Retina display.
   private static let finderThumbnailSize = CGSize(width: 1024, height: 1024)
 
-  /// Whether the arrow keys skip 5 seconds rather than step one frame: while
-  /// playing, or while paused with Option held down.
+  /// Whether the arrow keys skip ahead or back by several seconds rather than
+  /// step by frames: while playing, or while paused with Option held down.
   private var arrowKeysSkip: Bool {
     player?.isPlaying == true || videoModel.skipWhilePaused
   }

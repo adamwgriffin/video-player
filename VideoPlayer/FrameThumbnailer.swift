@@ -8,10 +8,11 @@ final class FrameThumbnailer {
 
   /// `maximumSize` is in pixels. Images are scaled down to fit inside it,
   /// keeping their shape. `preferredTimescale` is the units per second used
-  /// for the times frames are requested at. The default, 600, divides evenly
-  /// by common frame rates such as 24, 25, and 30.
+  /// for the times frames are requested at.
   init(
-    asset: AVAsset, maximumSize: CGSize, preferredTimescale: CMTimeScale = 600
+    asset: AVAsset,
+    maximumSize: CGSize,
+    preferredTimescale: CMTimeScale = CMTime.standardTimescale
   ) {
     self.preferredTimescale = preferredTimescale
     generator = AVAssetImageGenerator(asset: asset)
