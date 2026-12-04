@@ -58,13 +58,15 @@ import SwiftUI
           .disabled(player == nil)
 
           // Small enough to paste in as a file's icon in Finder's Get Info
-          // window without losing any detail Finder can show.
+          // window without losing any detail Finder can show. Option-Cmd-C,
+          // as a variation of Copy.
           Button("Copy as Thumbnail") {
             Task {
               await player?.copyCurrentFrame(
                 maximumSize: Self.finderThumbnailSize)
             }
           }
+          .keyboardShortcut("c", modifiers: [.command, .option])
           .disabled(player == nil)
         }
         // Shows or hides the crop tool. The video is only cropped while it's
