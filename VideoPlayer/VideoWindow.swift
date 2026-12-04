@@ -1,11 +1,13 @@
 import SwiftUI
 
 /// The window the video plays in, showing ContentView. It starts at the top
-/// left of the screen, three quarters of the screen's width.
+/// left of the screen, a fraction of the screen's width.
 final class VideoWindow: NSWindow {
   private let videoModel: VideoModel
 
-  init(videoModel: VideoModel) {
+  /// `initialWidthFraction` is how much of the screen's width the window
+  /// starts at, such as 0.85 for 85%.
+  init(videoModel: VideoModel, initialWidthFraction: CGFloat = 0.90) {
     self.videoModel = videoModel
     super.init(
       contentRect: .zero,
@@ -23,7 +25,8 @@ final class VideoWindow: NSWindow {
 
     // visibleFrame excludes the menu bar and Dock.
     if let visibleFrame = NSScreen.main?.visibleFrame {
-      setContentSize(Self.initialSize(in: visibleFrame))
+      setContentSize(
+        Self.initialSize(in: visibleFrame, widthFraction: initialWidthFraction))
       // Top left of the screen, just below the menu bar.
       setFrameTopLeftPoint(NSPoint(x: visibleFrame.minX, y: visibleFrame.maxY))
     } else {
@@ -69,10 +72,12 @@ final class VideoWindow: NSWindow {
     super.sendEvent(event)
   }
 
-  /// Three quarters of the screen's width, at a 16:9 shape, but never taller
-  /// than the screen.
-  private static func initialSize(in visibleFrame: NSRect) -> NSSize {
-    let width = visibleFrame.width * 3 / 4
+  /// The given fraction of the screen's width, at a 16:9 shape, but never
+  /// taller than the screen.
+  private static func initialSize(
+    in visibleFrame: NSRect, widthFraction: CGFloat
+  ) -> NSSize {
+    let width = visibleFrame.width * widthFraction
     let height = min(width * 9 / 16, visibleFrame.height)
     return NSSize(width: width, height: height)
   }
