@@ -273,15 +273,13 @@ final class Player {
   }
 
   /// Copies the frame on screen to the clipboard as an image, at the video's
-  /// full resolution.
+  /// full resolution. If a crop is set, only the part inside it is copied, as
+  /// it would be exported.
   func copyCurrentFrame() async {
-    let generator = AVAssetImageGenerator(asset: asset)
-    generator.appliesPreferredTrackTransform = true
-    // Exactly the frame being shown, not the nearest keyframe.
-    generator.requestedTimeToleranceBefore = .zero
-    generator.requestedTimeToleranceAfter = .zero
-
     do {
+      let generator = try await FrameGeneratorBuilder(
+        asset: asset, cropRect: cropRect
+      ).build()
       let (cgImage, _) = try await generator.image(
         at: queuePlayer.currentTime()
       )
