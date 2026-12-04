@@ -2,7 +2,9 @@ import CoreGraphics
 
 /// A shape the crop rectangle can be constrained to
 enum CropAspectRatio: CaseIterable, Identifiable {
-  case custom, square, fourByThree, sixteenByNine
+  /// `nineBySixteen` is the usual shape for vertical video, such as on
+  /// TikTok, Instagram Reels, and YouTube Shorts.
+  case custom, square, fourByThree, sixteenByNine, nineBySixteen
 
   var id: Self { self }
 
@@ -12,6 +14,7 @@ enum CropAspectRatio: CaseIterable, Identifiable {
     case .square: "Square"
     case .fourByThree: "4:3"
     case .sixteenByNine: "16:9"
+    case .nineBySixteen: "9:16"
     }
   }
 
@@ -23,6 +26,7 @@ enum CropAspectRatio: CaseIterable, Identifiable {
     case .square: 1
     case .fourByThree: 4 / 3
     case .sixteenByNine: 16 / 9
+    case .nineBySixteen: 9 / 16
     }
   }
 
