@@ -137,9 +137,11 @@ final class VideoModel {
   /// On by default.
   var showsPreviewThumbnails = true
 
-  // The sandbox only grants access to a chosen file while this is held open.
+  /// The URL whose security-scoped access was started, so it can be stopped
+  /// when the video is replaced or closed. Nil when starting access returned
+  /// false, such as when the app could already read the file, because then
+  /// there's nothing to stop. The video loads from its own URL either way.
   private var accessedURL: URL?
-  private var currentURL: URL?
 
   /// How far an export has got, from 0 to 1. Nil when nothing is exporting.
   private(set) var exportProgress: Double?
@@ -163,10 +165,13 @@ final class VideoModel {
     }
   }
 
+  /// Plays the video at the URL from the beginning and resets all editing tools
+  /// to default. Opening the video that's already showing starts it over. If
+  /// that would lose start and end times or a crop, asks first.
   func open(_ url: URL) {
-    // The same open request can arrive through more than one path.
-    guard url != currentURL else { return }
-    currentURL = url
+    if hasEdits {
+      guard DiscardEditsAlert().run() else { return }
+    }
     title = url.deletingPathExtension().lastPathComponent
 
     player?.queuePlayer.pause()
@@ -177,6 +182,12 @@ final class VideoModel {
     player = Player(url: url, looping: isLooping)
     player?.queuePlayer.play()
     didOpen?()
+  }
+
+  /// Whether the start and end times or crop have been set, which opening a
+  /// video would throw away.
+  private var hasEdits: Bool {
+    player?.isTrimmed == true || isCropping
   }
 
   /// Asks where to save, then exports the video trimmed to its start and end
@@ -224,6 +235,5 @@ final class VideoModel {
     isCropping = false
     accessedURL?.stopAccessingSecurityScopedResource()
     accessedURL = nil
-    currentURL = nil
   }
 }
