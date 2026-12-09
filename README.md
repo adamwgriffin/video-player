@@ -38,6 +38,8 @@ and maintainable. Adding SwiftLint to enforce style and conventions has helped.
   </figcaption>
 </figure>
 
+<br /><br />
+
 <figure>
   <img src="docs/images/video-player-2.jpg" alt="Editing video">
   <figcaption align="center">
